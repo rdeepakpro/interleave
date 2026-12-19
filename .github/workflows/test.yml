@@ -15,5 +15,5 @@ jobs:
           allow-prereleases: true
       - run: python -W error::DeprecationWarning -m unittest discover -s tests -t . -v
       # The examples are meant to fail: exit code 1 means interleave found the bugs.
-      - run: python -m interleave examples/tickets.py examples/transfers.py examples/cache.py; test $? -eq 1
+      - run: code=0; python -m interleave examples/tickets.py examples/transfers.py examples/cache.py || code=$?; test $code -eq 1
       - run: python -m interleave examples/tickets_fixed.py examples/transfers_fixed.py
