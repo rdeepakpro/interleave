@@ -4,6 +4,8 @@
 
 Code Olympics Winter 2026 · **Lane: Precision** · Python 3.11+ · standard library only, no dependencies
 
+[![test](https://github.com/rdeepakpro/interleave/actions/workflows/test.yml/badge.svg)](https://github.com/rdeepakpro/interleave/actions/workflows/test.yml)
+
 ```text
 $ python -m interleave examples/tickets.py
 ✗ test_last_seat_is_sold_once  fails under a schedule asyncio does not usually pick
@@ -149,7 +151,7 @@ Every candidate is actually replayed. A candidate is kept only if it fails *the 
 - **Every example** passes under plain asyncio, fails under interleave, and its fix is proven across every schedule.
 - **The command line:** exit codes; the printed replay command, run again, must reproduce the same failure; settings travel with the replay command; and a fresh `python -m` process runs with no colour codes when `NO_COLOR` is set.
 
-GitHub Actions runs the suite on Python 3.11 to 3.15 (`.github/workflows/test.yml`). Locally it has been run on 3.14 and 3.15.
+GitHub Actions runs the suite and the examples on Python 3.11, 3.12, 3.13, 3.14 and 3.15 on every push (`.github/workflows/test.yml`); all pass.
 
 ## Limits, honestly
 
