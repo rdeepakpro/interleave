@@ -106,24 +106,15 @@ def run_once(test: TestFn, chooser: Recording, settings: Settings = Settings()) 
         raise
     except BaseException as exc:  # noqa: BLE001 - every way a test can fail is a result here
         error = exc
-    if error is None and loop.unhandled:
-        # A background task crashed and nobody awaited it: asyncio would only log this.
-        error = loop.unhandled[0]
-    _wind_down(loop)
-    return Outcome(list(chooser.choices), list(chooser.widths), loop.trace, error)
-
-
-def _wind_down(loop: ControlledLoop) -> None:
-    """Cancel whatever a failed run left behind, so it cannot leak into the next run or warn at exit."""
-    pending = loop.pending_tasks()
-    for task in pending:
-        task.cancel()
-    if pending:
-        try:
-            loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
-        except BaseException:  # noqa: BLE001 - best effort; the run's own result is already recorded
-            pass
+    if error is None:
+        # A background task crashed and nobody awaited it: asyncio would only log this, later.
+        lost = loop.unhandled + loop.unretrieved()
+        if lost:
+            error = lost[0]
+    # Snapshot before closing: closing cancels leftover tasks, and those steps are not part of the run.
+    outcome = Outcome(list(chooser.choices), list(chooser.widths), list(loop.trace), error)
     loop.close()
+    return outcome
 
 
 def replay(test: TestFn, schedule: list[int], settings: Settings = Settings()) -> Outcome:

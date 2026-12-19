@@ -242,6 +242,22 @@ class ControlledLoop(asyncio.AbstractEventLoop):
         tasks = [t for t in self._tasks if not t.done()]
         return [(t.get_name(), locate_task(t)) for t in tasks]
 
+    def unretrieved(self) -> list[BaseException]:
+        """Exceptions of finished tasks that nobody awaited or asked for.
+
+        asyncio only logs these when the task is garbage-collected, long after
+        the test has passed. Here they are collected at the end of the run.
+        """
+        found = []
+        for task in self._tasks:
+            # `_log_traceback` is how both Task implementations track "never retrieved";
+            # reading it before calling exception() avoids clearing it.
+            if task.done() and not task.cancelled() and getattr(task, "_log_traceback", False):
+                exc = task.exception()
+                if exc is not None:
+                    found.append(exc)
+        return found
+
     def pending_tasks(self) -> list[asyncio.Task]:
         return [t for t in self._tasks if not t.done()]
 
@@ -254,6 +270,24 @@ class ControlledLoop(asyncio.AbstractEventLoop):
         return self._closed
 
     def close(self) -> None:
+        """Cancel and drain whatever is still pending, then close.
+
+        A run that ended in a failure leaves tasks suspended mid-await. Left
+        alone, they would be finalised later by the garbage collector, run
+        their ``finally`` blocks against a closed loop and print errors that
+        have nothing to do with the test.
+        """
+        if self._closed:
+            return
+        if not self._running:
+            pending = self.pending_tasks()
+            for task in pending:
+                task.cancel()
+            if pending:
+                try:
+                    self.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
+                except BaseException:  # noqa: BLE001 - best effort; the run's own result is already recorded
+                    pass
         self._ready.clear()
         self._timers.clear()
         self._closed = True
