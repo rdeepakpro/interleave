@@ -15,6 +15,14 @@ schedule it could find, explained step by step.
 
 from __future__ import annotations
 
+import sys
+
+if sys.version_info < (3, 11):  # noqa: UP036 - the check is the point
+    raise ImportError(
+        f"interleave needs Python 3.11 or newer; this is {sys.version.split()[0]}. "
+        "Run it with a newer interpreter, for example python3.12 -m interleave ..."
+    )
+
 import functools
 from typing import Any, Callable
 

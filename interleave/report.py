@@ -83,6 +83,8 @@ def _error_lines(out: Outcome, st: Style) -> list[str]:
     if isinstance(err, Deadlock):
         rows = [st.red("Deadlock: every task is waiting for another.")]
         for name, loc in err.waiting:
+            if name == "test" and len(err.waiting) > 1:
+                continue  # the test itself is only waiting for its tasks; the cycle is among them
             rows.append(f"  {name} waits at {loc} {loc.trail()}  {st.dim(loc.source)}" if loc else f"  {name}")
         return rows
     if isinstance(err, StepLimit):
